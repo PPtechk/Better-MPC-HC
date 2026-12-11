@@ -89,6 +89,10 @@ msgctxt "ID_FILE_PROPERTIES"
 msgid "P&roperties"
 msgstr "&Tulajdonságok"
 
+msgctxt "ID_FILE_SETDEFAULT"
+msgid "Set as Default Pla&yer"
+msgstr "Beállítás &alapértelmezett"
+
 msgctxt "ID_FILE_EXIT"
 msgid "E&xit"
 msgstr "Kilépés"

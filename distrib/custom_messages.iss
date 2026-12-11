@@ -36,6 +36,12 @@ en.WinVersionTooLowError=[name] requires Windows XP Service Pack 3 or newer to r
 en.langid=00000000
 en.comp_mpciconlib=Icon Library
 en.comp_mpcresources=Translations
+en.dp_Caption=Default player
+en.dp_Description=Do you want Better MPC-HC to be your default player?
+en.dp_SubCaption=Windows only lets you choose the default apps yourself. With Yes, Better MPC-HC registers every file type it can play, then opens its page in Settings > Apps > Default apps, where you can switch the file types to it. Later you can do the same with File > Set as Default Player.
+en.dp_No=No
+en.dp_Registering=Registering the file types...
+en.dp_Yes=Yes, make Better MPC-HC the default player
 en.msg_DeleteSettings=Do you also want to delete Better MPC-HC settings?%n%nIf you plan on installing Better MPC-HC again then you do not have to delete them.
 #if defined(sse_required)
 en.msg_simd_sse=This build of Better MPC-HC requires a CPU with SSE extension support.%n%nYour CPU does not have those capabilities.

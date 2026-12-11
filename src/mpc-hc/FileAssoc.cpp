@@ -848,3 +848,42 @@ bool CFileAssoc::ShowWindowsAssocDialog() const
 
     return success;
 }
+
+bool CFileAssoc::RegisterAll(const CMediaFormats& mf)
+{
+    bool success = RegisterApp();
+
+    auto iconLib = GetIconLib();
+    if (iconLib) {
+        iconLib->SaveVersion();
+    }
+
+    for (size_t i = 0, cnt = mf.GetCount(); i < cnt; i++) {
+        const CMediaFormatCategory& mfc = mf[i];
+        if (!mfc.IsAssociable()) {
+            continue;
+        }
+
+        const bool bContextMenuEntries = AreRegisteredFileContextMenuEntries(mfc) != NOT_REGISTERED;
+        success &= Register(mfc, true, bContextMenuEntries, true);
+    }
+
+    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
+
+    return success;
+}
+
+bool CFileAssoc::ShowDefaultAppsSettings() const
+{
+    if (SysVersion::Is10OrLater()) {
+        // The program's own page, it lists only the file types it registered
+        CString strAppName = m_strRegisteredAppName;
+        strAppName.Replace(_T(" "), _T("%20"));
+        const CString strUri = _T("ms-settings:defaultapps?registeredAppMachine=") + strAppName;
+        if (reinterpret_cast<INT_PTR>(ShellExecute(nullptr, _T("open"), strUri, nullptr, nullptr, SW_SHOWNORMAL)) > 32) {
+            return true;
+        }
+    }
+
+    return ShowWindowsAssocDialog();
+}

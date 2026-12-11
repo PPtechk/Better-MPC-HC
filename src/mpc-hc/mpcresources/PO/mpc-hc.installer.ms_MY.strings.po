@@ -32,6 +32,30 @@ msgctxt "CustomMessages_comp_mpcresources"
 msgid "Translations"
 msgstr "Terjemahan"
 
+msgctxt "CustomMessages_dp_Caption"
+msgid "Default player"
+msgstr ""
+
+msgctxt "CustomMessages_dp_Description"
+msgid "Do you want Better MPC-HC to be your default player?"
+msgstr ""
+
+msgctxt "CustomMessages_dp_SubCaption"
+msgid "Windows only lets you choose the default apps yourself. With Yes, Better MPC-HC registers every file type it can play, then opens its page in Settings > Apps > Default apps, where you can switch the file types to it. Later you can do the same with File > Set as Default Player."
+msgstr ""
+
+msgctxt "CustomMessages_dp_No"
+msgid "No"
+msgstr ""
+
+msgctxt "CustomMessages_dp_Registering"
+msgid "Registering the file types..."
+msgstr ""
+
+msgctxt "CustomMessages_dp_Yes"
+msgid "Yes, make Better MPC-HC the default player"
+msgstr ""
+
 msgctxt "CustomMessages_msg_DeleteSettings"
 msgid "Do you also want to delete Better MPC-HC settings?\n\nIf you plan on installing Better MPC-HC again then you do not have to delete them."
 msgstr "Anda mahu padam tetapan Better MPC-HC?\n\nJika anda bercadang untuk memasang Better MPC-HC lagi, maka anda tidak perlu memadamnya."

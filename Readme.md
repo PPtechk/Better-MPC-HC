@@ -153,6 +153,24 @@ away.
 - To turn off only the detection by chapter layout (names still work), set the DWORD value
   `SkipByChapterStructure` to `0` at the same place. `SkipByAudio` set to `0` turns off the audio analysis.
 
+### Set as default player
+
+*File → Set as Default Player* (Hungarian: *Fájl → Beállítás alapértelmezett*), just above *Exit*, helps to
+make Better MPC-HC the player that opens your video and audio files:
+
+1. It registers Better MPC-HC for every file type in *Options → Player → Formats* (video, audio and
+   playlists), so Windows offers it for all of them. This needs administrator rights, Windows asks for them.
+2. It opens the page of Better MPC-HC in *Settings → Apps → Default apps* (Windows 10 and 11), which lists
+   only the file types it can play.
+
+Windows 10 and 11 don't let a program make itself the default app: the choice is protected and must be
+made by the user in Settings, one file type at a time (only web browsers get a one-click button there).
+Better MPC-HC doesn't work around this protection.
+
+The installer asks the same question (*Yes* / *No*) after the tasks and remembers the answer for the next
+upgrade. When Better MPC-HC is uninstalled, its file type registrations are removed. The registration
+alone can also be run with the `/setdefault` command line switch (as administrator).
+
 ### Volume above 100% (like VLC)
 
 In VLC the volume keys go above 100%, up to 200%. Better MPC-HC now does the same:
@@ -199,6 +217,7 @@ LAV filters.
 |---|---|---|
 | Skip Intro / Skip Outro | — | Button based on chapter names, the chapter layout of the episodes in the folder (MKV), or the audio they share; click or Enter |
 | Volume with keys / mouse wheel | Up to 100% | Up to 200% (audio switcher boost) |
+| Default player | Options → Formats | Also *File → Set as Default Player* and a question in the installer |
 | Name shown | MPC-HC | Better MPC-HC |
 | Version | 1.7.13 | 2.2.3 |
 | Published builds | Windows 32-bit and 64-bit | Windows 64-bit, Linux x86_64 (AppImage with Wine) |
@@ -245,6 +264,8 @@ Compared to the `1.7.13` tag of MPC-HC:
   `SkipStructureProvider.*`, `SkipChapterStructure.*`, `MatroskaChapterReader.*`, `SkipAudioProvider.*`,
   `SkipAudioFingerprint.*`, `SkipAudioDecoder.*` (new);
   `MainFrm.*`, `AppSettings.*`, `SettingsDefines.h`, `mpc-hc.vcxproj(.filters)`
+- Set as default player: `src/mpc-hc/FileAssoc.*`, `MainFrm.*`, `mplayerc.cpp`, `AppSettings.*`,
+  `resource.h`, `mpc-hc.rc`, `mpcresources/PO/*`, `distrib/mpc-hc_setup.iss`, `distrib/custom_messages*.iss`
 - Volume above 100%: `src/mpc-hc/MainFrm.*`, `PlayerToolBar.cpp`
 - Name and version: `include/version.h`, `src/mpc-hc/res/*.rc2`, `res/mpc-hc.exe.manifest.conf`,
   `mpc-hc.rc`, `mpcresources/PO/*`, `mpcresources/cfg/*`, `mpcresources/TranslationDataRC.py`,

@@ -1454,6 +1454,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "P&roperties",                 ID_FILE_PROPERTIES
         MENUITEM SEPARATOR
+        MENUITEM "Set as Default Pla&yer",      ID_FILE_SETDEFAULT
         MENUITEM "E&xit",                       ID_FILE_EXIT
     END
     POPUP "&View"
@@ -1704,6 +1705,7 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "P&roperties",                 ID_FILE_PROPERTIES
             MENUITEM SEPARATOR
+            MENUITEM "Set as Default Pla&yer",      ID_FILE_SETDEFAULT
             MENUITEM "E&xit",                       ID_FILE_EXIT
         END
         MENUITEM SEPARATOR

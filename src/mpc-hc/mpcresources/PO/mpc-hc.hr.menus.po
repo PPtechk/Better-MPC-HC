@@ -90,6 +90,10 @@ msgctxt "ID_FILE_PROPERTIES"
 msgid "P&roperties"
 msgstr "Svo&jstva"
 
+msgctxt "ID_FILE_SETDEFAULT"
+msgid "Set as Default Pla&yer"
+msgstr ""
+
 msgctxt "ID_FILE_EXIT"
 msgid "E&xit"
 msgstr "&Izlaz"

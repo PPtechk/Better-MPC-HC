@@ -282,9 +282,18 @@ Name: {group}\{cm:UninstallProgram,{#app_name}}; Filename: {uninstallexe};      
 
 
 [Run]
+; Default player: register every playable file type (elevated, like Setup), then open the player's own
+; page in Settings > Apps > Default apps as the user, where the file types can be switched to it
+Filename: {app}\{#mpchc_exe};                    Parameters: "/setdefault"; WorkingDir: {app}; StatusMsg: {cm:dp_Registering}; Flags: runhidden waituntilterminated; Check: IsDefaultPlayerSelected()
+Filename: "ms-settings:defaultapps?registeredAppMachine=Media%20Player%20Classic";                                       Flags: shellexec runasoriginaluser nowait skipifsilent; Check: IsDefaultPlayerSelected(); MinVersion: 10.0
 Filename: {app}\{#mpchc_exe};                    Description: {cm:LaunchProgram,{#app_name}}; WorkingDir: {app}; Flags: nowait postinstall skipifsilent unchecked
 Filename: {app}\Changelog.txt;                   Description: {cm:ViewChangelog};             WorkingDir: {app}; Flags: nowait postinstall skipifsilent unchecked shellexec
 Filename: {#TOOLBARS_URL};                       Description: {cm:run_DownloadToolbarImages};                    Flags: nowait postinstall skipifsilent unchecked shellexec
+
+
+[UninstallRun]
+; Remove the file type registrations of the player, Windows then gives the file types back to their former apps
+Filename: {app}\{#mpchc_exe};                    Parameters: "/unregall"; WorkingDir: {app}; Flags: runhidden waituntilterminated; RunOnceId: UnregisterFileTypes
 
 
 [InstallDelete]
@@ -384,6 +393,10 @@ external 'IsProcessorFeaturePresent@kernel32.dll stdcall';
 #endif
 
 
+var
+  DefaultPlayerPage: TInputOptionWizardPage;
+
+
 function GetInstallFolder(Default: String): String;
 var
   sInstallPath: String;
@@ -477,6 +490,31 @@ end;
 procedure InitializeWizard();
 begin
   WizardForm.LicenseAcceptedRadio.Checked := True;
+
+  // Default player: Yes / No, after the tasks; the previous answer is offered again on an upgrade
+  DefaultPlayerPage := CreateInputOptionPage(wpSelectTasks, CustomMessage('dp_Caption'), CustomMessage('dp_Description'),
+    CustomMessage('dp_SubCaption'), True, False);
+  DefaultPlayerPage.Add(CustomMessage('dp_Yes'));
+  DefaultPlayerPage.Add(CustomMessage('dp_No'));
+  if GetPreviousData('DefaultPlayer', 'yes') = 'no' then
+    DefaultPlayerPage.SelectedValueIndex := 1
+  else
+    DefaultPlayerPage.SelectedValueIndex := 0;
+end;
+
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  if DefaultPlayerPage.SelectedValueIndex = 1 then
+    SetPreviousData(PreviousDataKey, 'DefaultPlayer', 'no')
+  else
+    SetPreviousData(PreviousDataKey, 'DefaultPlayer', 'yes');
+end;
+
+
+function IsDefaultPlayerSelected(): Boolean;
+begin
+  Result := DefaultPlayerPage.SelectedValueIndex = 0;
 end;
 
 

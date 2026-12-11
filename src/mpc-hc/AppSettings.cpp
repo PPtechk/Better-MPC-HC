@@ -2130,6 +2130,8 @@ void CAppSettings::ParseCommandLine(CAtlList<CString>& cmdln)
                 nCLSwitches |= CLSW_UNREGEXT;    /* keep for compatibility with old versions */
             } else if (sw == _T("iconsassoc")) {
                 nCLSwitches |= CLSW_ICONSASSOC;
+            } else if (sw == _T("setdefault")) {
+                nCLSwitches |= CLSW_SETDEFAULT;
             } else if (sw == _T("start") && pos) {
                 rtStart = 10000i64 * _tcstol(cmdln.GetNext(pos), nullptr, 10);
                 nCLSwitches |= CLSW_STARTVALID;

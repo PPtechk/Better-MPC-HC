@@ -88,6 +88,10 @@ msgctxt "ID_FILE_PROPERTIES"
 msgid "P&roperties"
 msgstr "ਵਿਸ਼ੇਸ਼ਤਾ(&r)"
 
+msgctxt "ID_FILE_SETDEFAULT"
+msgid "Set as Default Pla&yer"
+msgstr ""
+
 msgctxt "ID_FILE_EXIT"
 msgid "E&xit"
 msgstr "ਬਾਹਰ(&x)"

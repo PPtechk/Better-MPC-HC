@@ -260,6 +260,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
     ON_UPDATE_COMMAND_UI(ID_FILE_SUBTITLES_DOWNLOAD, OnUpdateFileSubtitlesDownload)
     ON_COMMAND(ID_FILE_PROPERTIES, OnFileProperties)
     ON_UPDATE_COMMAND_UI(ID_FILE_PROPERTIES, OnUpdateFileProperties)
+    ON_COMMAND(ID_FILE_SETDEFAULT, OnFileSetDefault)
     ON_COMMAND(ID_FILE_CLOSE_AND_RESTORE, OnFileCloseAndRestore)
     ON_UPDATE_COMMAND_UI(ID_FILE_CLOSE_AND_RESTORE, OnUpdateFileClose)
     ON_COMMAND(ID_FILE_CLOSEMEDIA, OnFileCloseMedia)
@@ -5219,6 +5220,36 @@ void CMainFrame::OnFileProperties()
 void CMainFrame::OnUpdateFileProperties(CCmdUI* pCmdUI)
 {
     pCmdUI->Enable(GetLoadState() == MLS::LOADED && GetPlaybackMode() != PM_ANALOG_CAPTURE);
+}
+
+void CMainFrame::OnFileSetDefault()
+{
+    CAppSettings& s = AfxGetAppSettings();
+
+    // Registering the file types needs administrator rights: unless the player already runs elevated,
+    // it starts itself with /setdefault and Windows asks for the permission
+    if (IsUserAnAdmin()) {
+        s.fileAssoc.RegisterAll(s.m_Formats);
+    } else {
+        const CString strExe = PathUtils::GetProgramPath(true);
+        SHELLEXECUTEINFO execInfo = { sizeof(execInfo) };
+        execInfo.fMask = SEE_MASK_NOCLOSEPROCESS;
+        execInfo.hwnd = m_hWnd;
+        execInfo.lpVerb = _T("runas");
+        execInfo.lpFile = strExe;
+        execInfo.lpParameters = _T("/setdefault");
+        execInfo.nShow = SW_HIDE;
+        if (!ShellExecuteEx(&execInfo)) {
+            return; // the permission was refused, nothing changed
+        }
+        if (execInfo.hProcess) {
+            WaitForSingleObject(execInfo.hProcess, 60000);
+            CloseHandle(execInfo.hProcess);
+        }
+    }
+
+    // Only the user can choose the default apps in Windows 10 and 11: the player's own page lists its file types
+    s.fileAssoc.ShowDefaultAppsSettings();
 }
 
 void CMainFrame::OnFileCloseMedia()

@@ -8,6 +8,13 @@ Legend:
 ! Fixed
 
 
+Better MPC-HC - next version
+============================
++ File > Set as Default Player: registers every playable file type and opens the player's page in
+  Settings > Apps > Default apps; the installer asks the same question (Yes / No)
++ The uninstaller removes the file type registrations of the player
+
+
 Better MPC-HC 2.2.3 - 16 November 2026
 =====================================
 + Skip Intro / Skip Outro also for Matroska episodes whose chapters are only called "Chapter N": the chapter

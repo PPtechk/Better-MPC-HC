@@ -1650,6 +1650,15 @@ BOOL CMPlayerCApp::InitInstance()
         return FALSE;
     }
 
+    if (m_s->nCLSwitches & CLSW_SETDEFAULT) { // register every playable file type for the default apps of Windows
+        CMediaFormats& mf = m_s->m_Formats;
+        mf.UpdateData(false);
+
+        m_s->fileAssoc.RegisterAll(mf);
+
+        return FALSE;
+    }
+
     if (m_s->nCLSwitches & CLSW_UNREGEXT) { // unregistered file types
         CMediaFormats& mf = m_s->m_Formats;
         mf.UpdateData(false);

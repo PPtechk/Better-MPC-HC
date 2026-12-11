@@ -100,6 +100,15 @@ public:
 
     bool ShowWindowsAssocDialog() const;
 
+    // Registers the player for every file type of the format list (video, audio and playlists), so that
+    // Windows offers it as the default app for them. Needs administrator rights. The context menu entries
+    // of each category stay as they are.
+    bool RegisterAll(const CMediaFormats& mf);
+
+    // Opens the page of the player in Settings > Apps > Default apps (Windows 10 and later), or the
+    // association dialog of older Windows versions
+    bool ShowDefaultAppsSettings() const;
+
 protected:
     struct Handler {
         CString verb;

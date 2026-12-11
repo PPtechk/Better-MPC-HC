@@ -32,6 +32,30 @@ msgctxt "CustomMessages_comp_mpcresources"
 msgid "Translations"
 msgstr "Fordítások"
 
+msgctxt "CustomMessages_dp_Caption"
+msgid "Default player"
+msgstr "Alapértelmezett lejátszó"
+
+msgctxt "CustomMessages_dp_Description"
+msgid "Do you want Better MPC-HC to be your default player?"
+msgstr "Szeretné, hogy a Better MPC-HC legyen az alapértelmezett lejátszó?"
+
+msgctxt "CustomMessages_dp_SubCaption"
+msgid "Windows only lets you choose the default apps yourself. With Yes, Better MPC-HC registers every file type it can play, then opens its page in Settings > Apps > Default apps, where you can switch the file types to it. Later you can do the same with File > Set as Default Player."
+msgstr "Az alapértelmezett alkalmazásokat a Windowsban csak Ön választhatja ki. Igen esetén a Better MPC-HC bejegyzi magát minden fájltípushoz, amit le tud játszani, majd megnyitja a saját oldalát a Gépház > Alkalmazások > Alapértelmezett alkalmazások részen, ahol a fájltípusokat átállíthatja rá. Később ugyanezt a Fájl > Beállítás alapértelmezett menüponttal is megteheti."
+
+msgctxt "CustomMessages_dp_No"
+msgid "No"
+msgstr "Nem"
+
+msgctxt "CustomMessages_dp_Registering"
+msgid "Registering the file types..."
+msgstr "Fájltípusok bejegyzése..."
+
+msgctxt "CustomMessages_dp_Yes"
+msgid "Yes, make Better MPC-HC the default player"
+msgstr "Igen, legyen a Better MPC-HC az alapértelmezett lejátszó"
+
 msgctxt "CustomMessages_msg_DeleteSettings"
 msgid "Do you also want to delete Better MPC-HC settings?\n\nIf you plan on installing Better MPC-HC again then you do not have to delete them."
 msgstr "A Better MPC-HC beállításokat is törölni szeretné?\n\nHa azt tervezi, hogy újratelepíti a Better MPC-HC-t, akkor nem kell törölnie őket."
