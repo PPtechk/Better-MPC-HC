@@ -19,6 +19,8 @@ Better MPC-HC 2.2.4 - 15 December 2026
   displayed position was wrong from the second pause on
 ! Linux (Wine): with the Internal Audio Renderer the video froze after every seek
 ! Linux (Wine): no subtitles were shown after changing the subtitle track during playback
+! Linux (Wine): the Skip button stayed above the windows of other applications
+! Linux (Wine): the window was not resized to the video when a file was opened
 
 
 Better MPC-HC 2.2.3 - 16 November 2026

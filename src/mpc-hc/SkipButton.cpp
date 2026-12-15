@@ -22,6 +22,7 @@
 #include "SkipButton.h"
 #include "MainFrm.h"
 #include "mplayerc.h"
+#include "SysVersion.h"
 #include <algorithm>
 
 #define SKIP_BUTTON_WIDTH         88
@@ -79,7 +80,14 @@ BOOL CSkipButton::Create(CWnd* pOwnerWnd, std::function<void()> onClick)
 
     LPCTSTR pszClassName = AfxRegisterWndClass(0, AfxGetApp()->LoadStandardCursor(IDC_HAND));
 
-    if (!CreateEx(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, pszClassName, _T("Skip"),
+    DWORD dwExStyle = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+    if (SysVersion::IsWine()) {
+        // Without this style the window manager doesn't manage the button, so it stays above the windows
+        // of the other applications when they cover the player
+        dwExStyle |= WS_EX_APPWINDOW;
+    }
+
+    if (!CreateEx(dwExStyle, pszClassName, _T("Skip"),
                   WS_POPUP, 0, 0, 0, 0, pOwnerWnd->GetSafeHwnd(), nullptr)) {
         Gdiplus::GdiplusShutdown(m_gdiplusToken);
         m_gdiplusToken = 0;

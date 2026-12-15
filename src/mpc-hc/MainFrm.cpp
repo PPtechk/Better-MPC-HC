@@ -16358,6 +16358,12 @@ LRESULT CMainFrame::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 
 bool CMainFrame::IsAeroSnapped()
 {
+    if (SysVersion::IsWine()) {
+        // There is no Aero Snap, and Wine returns rcNormalPosition in screen coordinates instead of workspace
+        // coordinates: with a panel at the top or left of the desktop every window would look snapped
+        return false;
+    }
+
     bool ret = false;
     WINDOWPLACEMENT wp = { sizeof(wp) };
     if (IsWindowVisible() && !IsZoomed() && !IsIconic() && GetWindowPlacement(&wp)) {
