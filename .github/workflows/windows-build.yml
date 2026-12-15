@@ -79,7 +79,7 @@ jobs:
 
       - name: Install the MSYS2 packages
         run: |
-          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --needed --noconfirm make pkgconf diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils mingw-w64-x86_64-yasm"
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --needed --noconfirm make pkgconf diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils yasm"
           if ($LASTEXITCODE) { throw 'pacman failed' }
           foreach ($tool in 'ar', 'nm', 'ranlib', 'strip', 'windres', 'dlltool', 'objcopy', 'objdump', 'ld', 'as') {
             Copy-Item "C:\msys64\mingw64\bin\$tool.exe" "C:\msys64\mingw64\bin\x86_64-w64-mingw32-$tool.exe"
