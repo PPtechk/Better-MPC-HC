@@ -29,6 +29,15 @@ jobs:
           if ($LASTEXITCODE) { throw 'git checkout failed' }
           git -C C:\src submodule update --init --recursive
           if ($LASTEXITCODE) { throw 'git submodule update failed' }
+          # version.sh adds the number of commits since the last tag to the version. Tag a version that has
+          # not been released yet (only in this clone), so the files are named like the release.
+          $header = Get-Content C:\src\include\version.h -Raw
+          $version = ('MAJOR', 'MINOR', 'PATCH' | ForEach-Object { [regex]::Match($header, "MPC_VERSION_$_\s+(\d+)").Groups[1].Value }) -join '.'
+          if (-not (git -C C:\src tag --list $version)) {
+            git -C C:\src -c user.name=build -c user.email=build@localhost tag -a $version -m "Better MPC-HC $version"
+            if ($LASTEXITCODE) { throw 'git tag failed' }
+          }
+          git -C C:\src describe --long
 
       - name: Install the Visual Studio 2019 Build Tools with the v140 toolset
         run: |

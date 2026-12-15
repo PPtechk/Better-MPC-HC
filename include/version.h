@@ -47,7 +47,7 @@
 
 #define MPC_VERSION_MAJOR       2
 #define MPC_VERSION_MINOR       2
-#define MPC_VERSION_PATCH       3
+#define MPC_VERSION_PATCH       4
 
 #ifndef NO_VERSION_REV_NEEDED
 

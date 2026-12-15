@@ -8,8 +8,8 @@ Legend:
 ! Fixed
 
 
-Better MPC-HC - next version
-============================
+Better MPC-HC 2.2.4 - 15 December 2026
+=====================================
 + File > Set as Default Player: registers every playable file type and opens the player's page in
   Settings > Apps > Default apps; the installer asks the same question (Yes / No)
 + The uninstaller removes the file type registrations of the player
