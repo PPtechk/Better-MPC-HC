@@ -1,0 +1,128 @@
+name: Windows build
+
+# Builds the x64 installer (see local-build/README.md) and packs it into the Linux AppImage
+on:
+  workflow_dispatch:
+  push:
+    branches: ['fix/**']
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out the sources
+        run: |
+          git config --global core.autocrlf true
+          git config --global core.longpaths true
+          git config --global url.https://gitea.1f0.de/LAV/.insteadOf git://git.1f0.de/
+          git config --global url.https://code.videolan.org/videolan/.insteadOf git://git.videolan.org/
+          git clone --recurse-submodules "https://github.com/$env:GITHUB_REPOSITORY.git" C:\src
+          if ($LASTEXITCODE) { throw 'git clone failed' }
+          git -C C:\src checkout -B $env:GITHUB_REF_NAME $env:GITHUB_SHA
+          if ($LASTEXITCODE) { throw 'git checkout failed' }
+          git -C C:\src submodule update --init --recursive
+          if ($LASTEXITCODE) { throw 'git submodule update failed' }
+
+      - name: Install the Visual Studio 2019 Build Tools with the v140 toolset
+        run: |
+          Invoke-WebRequest https://aka.ms/vs/16/release/vs_buildtools.exe -OutFile C:\vs_buildtools.exe
+          $arguments = '--quiet', '--wait', '--norestart', '--nocache',
+            '--add', 'Microsoft.VisualStudio.Workload.VCTools',
+            '--add', 'Microsoft.VisualStudio.Component.VC.140',
+            '--add', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+            '--add', 'Microsoft.VisualStudio.Component.VC.ATLMFC',
+            '--add', 'Microsoft.VisualStudio.Component.Windows10SDK.19041'
+          $process = Start-Process C:\vs_buildtools.exe -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -notin 0, 3010) { throw "vs_buildtools: $($process.ExitCode)" }
+
+      - name: Install the DirectX SDK, Python 2.7 and Inno Setup 5
+        run: |
+          Invoke-WebRequest https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe -OutFile C:\DXSDK_Jun10.exe
+          Invoke-WebRequest https://www.python.org/ftp/python/2.7.18/python-2.7.18.amd64.msi -OutFile C:\python27.msi
+          Invoke-WebRequest https://files.jrsoftware.org/is/5/innosetup-5.6.1-unicode.exe -OutFile C:\innosetup.exe
+          foreach ($file in 'C:\DXSDK_Jun10.exe', 'C:\python27.msi', 'C:\innosetup.exe') {
+            if ((Get-AuthenticodeSignature $file).Status -ne 'Valid') { throw "Invalid signature: $file" }
+          }
+
+          New-Item -ItemType Directory C:\DXSDK_Jun10 | Out-Null
+          & C:\Windows\System32\tar.exe -xf C:\DXSDK_Jun10.exe -C C:\DXSDK_Jun10 --strip-components=1 DXSDK/Include DXSDK/Lib DXSDK/Redist DXSDK/Utilities
+          if ($LASTEXITCODE) { throw 'Extracting the DirectX SDK failed' }
+          # the headers the Windows 10 SDK also has
+          New-Item -ItemType Directory C:\DXSDK_Jun10\Include_replaced_by_WinSDK | Out-Null
+          $sdk = 'C:\Program Files (x86)\Windows Kits\10\Include\10.0.19041.0'
+          Get-ChildItem C:\DXSDK_Jun10\Include -File |
+            Where-Object { $name = $_.Name; 'um', 'shared', 'winrt' | Where-Object { Test-Path "$sdk\$_\$name" } } |
+            Move-Item -Destination C:\DXSDK_Jun10\Include_replaced_by_WinSDK
+
+          Start-Process msiexec -ArgumentList '/a', 'C:\python27.msi', '/qn', 'TARGETDIR=C:\Python27' -Wait
+          Start-Process C:\innosetup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+
+      - name: Install the MSYS2 packages
+        run: |
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --needed --noconfirm make pkgconf diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils mingw-w64-x86_64-nasm"
+          if ($LASTEXITCODE) { throw 'pacman failed' }
+          foreach ($tool in 'ar', 'nm', 'ranlib', 'strip', 'windres', 'dlltool', 'objcopy', 'objdump', 'ld', 'as') {
+            Copy-Item "C:\msys64\mingw64\bin\$tool.exe" "C:\msys64\mingw64\bin\x86_64-w64-mingw32-$tool.exe"
+          }
+          'C:\msys64\mingw64\bin' | Add-Content $env:GITHUB_PATH
+
+      - name: Build the installer
+        run: |
+          Set-Content C:\src\build.user.bat @'
+          @ECHO OFF
+          SET "MPCHC_MSYS=C:\msys64"
+          SET "MPCHC_MINGW32=C:\msys64\mingw64"
+          SET "MPCHC_MINGW64=C:\msys64\mingw64"
+          SET "MPCHC_GIT=C:\Program Files\Git"
+          SET "MPCHC_PYTHON=C:\Python27"
+          '@
+          powershell -ExecutionPolicy Bypass -File C:\src\local-build\check_env.ps1
+          cmd /c C:\src\local-build\build_installer.cmd
+          if ($LASTEXITCODE) { throw "build_installer.cmd: $LASTEXITCODE" }
+
+      - name: Upload the build logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
+          path: C:\src\bin\logs
+          if-no-files-found: ignore
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: C:\src\bin\Better-MPC-HC.*.x64.exe
+          if-no-files-found: error
+
+  appimage:
+    needs: installer
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the installer
+        uses: actions/download-artifact@v7
+        with:
+          name: windows-installer
+          path: dist
+
+      - name: Build the AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wget xz-utils imagemagick xvfb libx11-6 libxext6 libxrender1 \
+            libxrandr2 libxi6 libxcursor1 libxcomposite1 libxfixes3 libxinerama1 libfreetype6 libfontconfig1 libgl1
+          xvfb-run -a bash linux/build-appimage.sh dist/Better-MPC-HC.*.x64.exe dist
+
+      - name: Upload the AppImage
+        uses: actions/upload-artifact@v7
+        with:
+          name: appimage
+          path: dist/*.AppImage

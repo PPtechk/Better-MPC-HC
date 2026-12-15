@@ -105,3 +105,9 @@ bool SysVersion::Is64Bit()
     const bool bIs64Bit = InitIs64Bit();
     return bIs64Bit;
 }
+
+bool SysVersion::IsWine()
+{
+    static const bool bIsWine = !!GetProcAddress(GetModuleHandle(_T("ntdll.dll")), "wine_get_version");
+    return bIsWine;
+}

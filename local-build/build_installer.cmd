@@ -3,10 +3,11 @@ REM Builds Better MPC-HC x64 Release with the translations and creates the insta
 REM (bin\Better-MPC-HC.2.2.3.x64.exe). See README.md in this folder.
 SETLOCAL
 
-REM The fixes needed inside the LAV Filters submodules are kept as patches (see patches\README.md)
+REM The fixes needed inside the submodules are kept as patches (see patches\README.md)
 SET "LAV_SRC_DIR=%~dp0..\src\thirdparty\LAVFilters\src"
 CALL :ApplyPatch ffmpeg ffmpeg-x86-mathops.patch || EXIT /B 1
 CALL :ApplyPatch qsdecoder qsdecoder-ptchar.patch || EXIT /B 1
+CALL :ApplyPatch ..\..\sanear\sanear sanear-seek-clock.patch || EXIT /B 1
 
 REM The ffmpeg DLLs built with MSYS2 depend on these MinGW-w64 runtime DLLs. MPC-HC loads LAV with
 REM LOAD_WITH_ALTERED_SEARCH_PATH, so they are found next to the LAV filters. They are copied before
@@ -29,7 +30,7 @@ ENDLOCAL
 EXIT /B 0
 
 :ApplyPatch
-REM %1 is the submodule folder in LAVFilters\src, %2 is the patch file in the patches folder
+REM %1 is the submodule folder relative to LAVFilters\src, %2 is the patch file in the patches folder
 git -C "%LAV_SRC_DIR%\%~1" apply --reverse --check "%~dp0patches\%~2" >NUL 2>&1 && EXIT /B 0
 git -C "%LAV_SRC_DIR%\%~1" apply "%~dp0patches\%~2" || (ECHO [ERROR] Cannot apply %~2 & EXIT /B 1)
 ECHO [INFO] %~2 applied

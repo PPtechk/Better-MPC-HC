@@ -2724,6 +2724,7 @@ LRESULT CMainFrame::OnResetDevice(WPARAM wParam, LPARAM lParam)
     if (fs == State_Running) {
         if (!IsPlaybackCaptureMode()) {
             m_pMC->Pause();
+            ResyncPausedGraphOnWine();
         } else {
             m_pMC->Stop(); // Capture mode doesn't support pause
         }
@@ -4285,6 +4286,7 @@ void CMainFrame::OnFileSaveAs()
     m_pMC->GetState(0, &fs);
     if (fs == State_Running) {
         m_pMC->Pause();
+        ResyncPausedGraphOnWine();
     }
 
     CSaveDlg dlg(in, p);
@@ -6970,6 +6972,27 @@ void CMainFrame::OnPlayPlay()
     }
 }
 
+void CMainFrame::ResyncPausedGraphOnWine()
+{
+    // Pausing a running graph has two bugs in Wine's quartz.dll:
+    // - the DirectSound renderer drops the audio it has buffered (about 1 second), so the audio gets
+    //   ahead of the video and of the subtitles by that much after every pause,
+    // - from the second pause on, the current position of the graph counts the time before the pause twice.
+    // Seeking to the current position flushes the renderers and resets the position counters.
+    if (!SysVersion::IsWine() || GetPlaybackMode() != PM_FILE || !m_pMS || m_fEndOfStream) {
+        return;
+    }
+
+    DWORD dwCaps = AM_SEEKING_CanSeekAbsolute;
+    REFERENCE_TIME rtPos = 0;
+    if (m_pMS->CheckCapabilities(&dwCaps) == S_OK && GetMediaState() == State_Paused
+            && SUCCEEDED(m_pMS->GetCurrentPosition(&rtPos))) {
+        // Wine starts the filters 200 ms after the graph clock, go back to the frame that is on the screen
+        rtPos = std::max(rtPos - 2000000i64, 0i64);
+        m_pMS->SetPositions(&rtPos, AM_SEEKING_AbsolutePositioning, nullptr, AM_SEEKING_NoPositioning);
+    }
+}
+
 void CMainFrame::OnPlayPauseI()
 {
     m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::DELAY_PLAYPAUSE_AFTER_AUTOCHANGE_MODE);
@@ -6984,7 +7007,11 @@ void CMainFrame::OnPlayPauseI()
         if (GetPlaybackMode() == PM_FILE
                 || GetPlaybackMode() == PM_DVD
                 || GetPlaybackMode() == PM_ANALOG_CAPTURE) {
+            const bool bWasRunning = GetMediaState() == State_Running;
             m_pMC->Pause();
+            if (bWasRunning) {
+                ResyncPausedGraphOnWine();
+            }
         } else {
             ASSERT(FALSE);
         }
@@ -11775,7 +11802,12 @@ int CMainFrame::SetupSubtitleStreams()
                     } else if (dwFlags & (AMSTREAMSELECTINFO_ENABLED | AMSTREAMSELECTINFO_EXCLUSIVE)) {
                         // Give slightly higher priority to the track selected by splitter so that
                         // we won't override selected track in case all have the same rating.
-                        rating += 1;
+                        // LAV Splitter selects its "No subtitles" entry if no track is flagged as default or
+                        // forced. Don't prefer that one if the user has no language preference either, so that
+                        // the first real track (they are listed before that entry) is selected.
+                        if (lcid != (LCID)LCID_NOSUBTITLES || !bAllowOverridingSplitterChoice || !langs.empty()) {
+                            rating += 1;
+                        }
                     } else if (!bAllowOverridingSplitterChoice) {
                         // If we aren't allowed to modify the splitter choice and the current
                         // track isn't already selected at splitter level we need to skip it.

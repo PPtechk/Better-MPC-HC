@@ -174,6 +174,16 @@ IF /I "%BUILDTYPE%" == "Build" (
   ) ELSE (
     COPY /Y /V %SRCFOLDER%\*.pdb %DESTFOLDER%
   )
+
+  REM Replace the filters with the official release, which also decodes AV1. The FFmpeg DLLs built above
+  REM stay next to the new ones under their own names, SkipAudioDecoder.cpp of MPC-HC uses them.
+  IF /I "%ARCH%" == "x64" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%FILE_DIR%%ROOT_DIR%\local-build\install_lavfilters.ps1" -Destination "%DESTFOLDER%"
+    IF ERRORLEVEL 1 (
+      CALL "%COMMON%" :SubMsg "ERROR" "Installing the official LAV Filters failed!"
+      EXIT /B 1
+    )
+  )
 ) ELSE IF /I "%BUILDTYPE%" == "Clean" (
   REM Remove LAVFilters files in MPC-HC output directory
   IF EXIST %DESTFOLDER% RD /Q /S %DESTFOLDER%

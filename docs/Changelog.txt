@@ -13,6 +13,12 @@ Better MPC-HC - next version
 + File > Set as Default Player: registers every playable file type and opens the player's page in
   Settings > Apps > Default apps; the installer asks the same question (Yes / No)
 + The uninstaller removes the file type registrations of the player
++ AV1 and VVC video: the internal filters are now the official LAV Filters 0.83 (x64)
+* If no subtitle track of a file is flagged as default or forced, the first one is selected instead of none
+! Linux (Wine): the audio got about 1 second ahead of the video and the subtitles after every pause, and the
+  displayed position was wrong from the second pause on
+! Linux (Wine): with the Internal Audio Renderer the video froze after every seek
+! Linux (Wine): no subtitles were shown after changing the subtitle track during playback
 
 
 Better MPC-HC 2.2.3 - 16 November 2026

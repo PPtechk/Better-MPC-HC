@@ -38,4 +38,5 @@ namespace SysVersion
     bool Is10OrLater();
 
     bool Is64Bit();
+    bool IsWine();
 };

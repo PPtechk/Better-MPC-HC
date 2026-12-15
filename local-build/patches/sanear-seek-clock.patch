@@ -1,0 +1,32 @@
+diff --git a/src/AudioRenderer.cpp b/src/AudioRenderer.cpp
+index 961c4a8..16c93a5 100644
+--- a/src/AudioRenderer.cpp
++++ b/src/AudioRenderer.cpp
+@@ -294,9 +294,13 @@ namespace SaneAudioRenderer
+                 (m_device->GetEnd() > 0) ? ClearDevice() : InitializeProcessors();
+         }
+ 
+-        m_startClockOffset = 0;
++        // After a flush nothing from the previous segment is in the device buffer, the clock started at
++        // m_startClockOffset. It isn't the end of the previous segment if the device was flushed while paused
++        // and started before the new segment has arrived (Wine does that when seeking).
++        m_clockCorrection += m_sampleCorrection.IsNewDeviceBuffer() ? m_startClockOffset
++                                                                    : m_sampleCorrection.GetLastFrameEnd();
+ 
+-        m_clockCorrection += m_sampleCorrection.GetLastFrameEnd();
++        m_startClockOffset = 0;
+ 
+         m_sampleCorrection.NewSegment(m_rate);
+     }
+diff --git a/src/SampleCorrection.h b/src/SampleCorrection.h
+index 77f277d..ed79bee 100644
+--- a/src/SampleCorrection.h
++++ b/src/SampleCorrection.h
+@@ -18,6 +18,7 @@ namespace SaneAudioRenderer
+ 
+         REFERENCE_TIME GetLastFrameEnd()   const { return m_lastFrameEnd; }
+         REFERENCE_TIME GetTimeDivergence() const { return m_timeDivergence; }
++        bool IsNewDeviceBuffer()           const { return m_freshBuffer; }
+ 
+     private:
+ 

@@ -37,3 +37,4 @@ ipch
 /local-build/msbuild_forwarder/MSBuild.exe
 /linux/build
 /linux/cache
+/local-build/cache

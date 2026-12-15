@@ -177,6 +177,14 @@ HRESULT CTextPassThruOutputPin::DecideBufferSize(IMemAllocator* pAllocator, ALLO
 
     pAllocatorIn->GetProperties(pProperties);
 
+    // CTextPassThruInputPin::CompleteConnect reconnects this pin before the allocator of the input pin is
+    // negotiated. Windows delays the reconnection, but Wine does it immediately and rejects the empty
+    // properties, which broke the connection when the subtitle track was changed.
+    // The values aren't important, the samples of the input pin are passed on without being copied.
+    pProperties->cBuffers = std::max(pProperties->cBuffers, 1l);
+    pProperties->cbBuffer = std::max(pProperties->cbBuffer, 1l);
+    pProperties->cbAlign = std::max(pProperties->cbAlign, 1l);
+
     HRESULT hr;
     ALLOCATOR_PROPERTIES Actual;
     if (FAILED(hr = pAllocator->SetProperties(pProperties, &Actual))) {

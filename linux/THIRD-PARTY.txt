@@ -5,6 +5,9 @@ This AppImage contains:
 - Better MPC-HC, the Windows build from https://github.com/PPtechk/Better-MPC-HC
   License: GNU General Public License v3 (opt/better-mpc-hc/COPYING.txt).
 
+- LAV Filters 0.83 (opt/better-mpc-hc/LAVFilters64): https://github.com/Nevcairiel/LAVFilters
+  License: GNU General Public License v2 or later.
+
 - Wine 11.0, portable build by Kron4ek: https://github.com/Kron4ek/Wine-Builds
   Wine: https://www.winehq.org, source code: https://dl.winehq.org/wine/source/11.0/
   License: GNU Lesser General Public License v2.1 or later.

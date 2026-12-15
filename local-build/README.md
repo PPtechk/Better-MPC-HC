@@ -26,7 +26,8 @@ powershell -ExecutionPolicy Bypass -File local-build\check_env.ps1
 | `make_beta.ps1` | A telepítő elkészítése és mentése `Beta<N> MPC-HC.exe` néven a tároló feletti mappába gyors teszteléshez (a következő szabad sorszámmal, meglévő fájlt nem ír felül; `-SkipBuild`: a `bin\`-ben lévő telepítőt másolja). |
 | `build_env.cmd` | Runs any command in the build environment from the repository root (see the workarounds below). |
 | `check_env.ps1` | Checks that every tool is in place. |
-| `patches\` | Fixes for the LAV Filters submodules (FFmpeg, QuickSync decoder), see `patches\README.md`. |
+| `patches\` | Fixes for the submodules (FFmpeg, QuickSync decoder, sanear), see `patches\README.md`. |
+| `install_lavfilters.ps1` | Downloads the official LAV Filters release (checksum verified, cached in `cache\`) and copies it over the LAV Filters built from source. Called by `src\thirdparty\LAVFilters\build_lavfilters.bat`. |
 | `msbuild_forwarder\msbuild_forwarder.c` | Source of the `MSBuild.exe` forwarder. |
 | `msbuild_forwarder\make_forwarder.cmd` | Builds the forwarder; `build_env.cmd` calls it when `MSBuild.exe` is missing. |
 
@@ -108,8 +109,12 @@ opened. MPC-HC loads LAV with `LOAD_WITH_ALTERED_SEARCH_PATH` (`src\DSUtil\DSUti
 `LoadExternalObject`), so the DLLs next to the filters are found first; the installer packs every
 `*.dll` of that folder (`distrib\mpc-hc_setup.iss`).
 
+The installer can also be built on GitHub: `.github\workflows\windows-build.yml` follows the steps above.
+
 ## Differences from the official MPC-HC 1.7.13 build
 
+- The internal filters are the official LAV Filters 0.83 (AV1, VVC) instead of 0.70.2. The FFmpeg 3.3 DLLs
+  built from source are still packaged next to them for the audio analysis of Skip Intro / Outro.
 - `v140` toolset + Windows 10 SDK (instead of `v140_xp` + 8.1 SDK): no Windows XP support.
 - FFmpeg is compiled with GCC 16 (originally GCC 7) with relaxed error levels.
 - Because of the Windows 10 SDK headers the shader compiler loads `d3dcompiler_47.dll` (part of
