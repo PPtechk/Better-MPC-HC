@@ -60,9 +60,9 @@ jobs:
             if ((Get-AuthenticodeSignature $file).Status -ne 'Valid') { throw "Invalid signature: $file" }
           }
 
-          New-Item -ItemType Directory C:\DXSDK_Jun10 | Out-Null
-          & C:\Windows\System32\tar.exe -xf C:\DXSDK_Jun10.exe -C C:\DXSDK_Jun10 --strip-components=1 DXSDK/Include DXSDK/Lib DXSDK/Redist DXSDK/Utilities
+          7z x C:\DXSDK_Jun10.exe -oC:\dxsdk_files -y -bso0 -bsp0 DXSDK\Include DXSDK\Lib DXSDK\Redist DXSDK\Utilities
           if ($LASTEXITCODE) { throw 'Extracting the DirectX SDK failed' }
+          Move-Item C:\dxsdk_files\DXSDK C:\DXSDK_Jun10
           # the headers the Windows 10 SDK also has
           New-Item -ItemType Directory C:\DXSDK_Jun10\Include_replaced_by_WinSDK | Out-Null
           $sdk = 'C:\Program Files (x86)\Windows Kits\10\Include\10.0.19041.0'
@@ -72,6 +72,10 @@ jobs:
 
           Start-Process msiexec -ArgumentList '/a', 'C:\python27.msi', '/qn', 'TARGETDIR=C:\Python27' -Wait
           Start-Process C:\innosetup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+
+          foreach ($file in 'C:\DXSDK_Jun10\Include\d3dx9.h', 'C:\DXSDK_Jun10\Lib\x64\d3dx9.lib', 'C:\Python27\python.exe', 'C:\Program Files (x86)\Inno Setup 5\ISCC.exe') {
+            if (-not (Test-Path $file)) { throw "Missing: $file" }
+          }
 
       - name: Install the MSYS2 packages
         run: |
