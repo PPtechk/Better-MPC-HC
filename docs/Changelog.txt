@@ -20,6 +20,7 @@ Better MPC-HC 2.2.4 - 31 December 2026
 ! Linux (Wine): with the Internal Audio Renderer the video froze after every seek
 ! Linux (Wine): no subtitles were shown after changing the subtitle track during playback
 * The Skip button also shows a "skip forward" icon, drawn as vector paths
+! Linux (Wine): the edges and the label of the Skip button were not anti-aliased
 ! Linux (Wine): the Skip button stayed above the windows of other applications; it is now only shown
   while the player is the active window
 ! Linux (Wine): the window was not resized to the video when a file was opened

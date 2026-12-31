@@ -60,7 +60,7 @@ private:
     CSize GetButtonSize() const;
     void SetHovered(bool bHovered);
     void Render();
-    void DrawButton(Gdiplus::Graphics& graphics, const CSize& size) const;
+    void DrawButton(Gdiplus::Graphics& graphics, const CSize& size, float supersample) const;
 
 protected:
     DECLARE_MESSAGE_MAP()

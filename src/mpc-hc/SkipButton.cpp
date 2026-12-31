@@ -24,6 +24,7 @@
 #include "mplayerc.h"
 #include "SysVersion.h"
 #include <algorithm>
+#include <vector>
 
 #define SKIP_BUTTON_WIDTH         100
 #define SKIP_BUTTON_HEIGHT        34
@@ -36,6 +37,7 @@
 #define SKIP_BUTTON_ICON_GAP      5.0f
 #define SKIP_BUTTON_ALPHA         200
 #define SKIP_BUTTON_ALPHA_HOVERED 255
+#define SKIP_BUTTON_SUPERSAMPLE   4
 
 namespace
 {
@@ -214,10 +216,31 @@ void CSkipButton::Render()
     }
     HGDIOBJ hOldBitmap = ::SelectObject(memDC, hBitmap);
 
+    // The button is drawn at a higher resolution and scaled down with a box filter. GDI+ of Wine doesn't
+    // anti-alias the paths, the edges and the label were made of pixel steps.
+    const int ss = SKIP_BUTTON_SUPERSAMPLE;
+    const CSize sizeLarge(size.cx * ss, size.cy * ss);
+    std::vector<BYTE> large(size_t(sizeLarge.cx) * sizeLarge.cy * 4);
     {
-        Gdiplus::Bitmap bitmap(size.cx, size.cy, size.cx * 4, PixelFormat32bppPARGB, static_cast<BYTE*>(pBits));
+        Gdiplus::Bitmap bitmap(sizeLarge.cx, sizeLarge.cy, sizeLarge.cx * 4, PixelFormat32bppPARGB, large.data());
         Gdiplus::Graphics graphics(&bitmap);
-        DrawButton(graphics, size);
+        DrawButton(graphics, sizeLarge, Gdiplus::REAL(ss));
+    }
+
+    BYTE* pDst = static_cast<BYTE*>(pBits);
+    for (int y = 0; y < size.cy; y++) {
+        for (int x = 0; x < size.cx; x++) {
+            unsigned sum[4] = {};
+            for (int sy = 0; sy < ss; sy++) {
+                const BYTE* pSrc = &large[(size_t(y * ss + sy) * sizeLarge.cx + size_t(x) * ss) * 4];
+                for (int sx = 0; sx < ss * 4; sx++) {
+                    sum[sx % 4] += pSrc[sx];
+                }
+            }
+            for (int c = 0; c < 4; c++) {
+                *pDst++ = BYTE((sum[c] + ss * ss / 2) / (ss * ss));
+            }
+        }
     }
 
     POINT ptDst = m_rcButton.TopLeft();
@@ -232,16 +255,16 @@ void CSkipButton::Render()
     m_bRenderPending = false;
 }
 
-void CSkipButton::DrawButton(Gdiplus::Graphics& graphics, const CSize& size) const
+void CSkipButton::DrawButton(Gdiplus::Graphics& graphics, const CSize& size, Gdiplus::REAL supersample) const
 {
-    const Gdiplus::REAL scale = Gdiplus::REAL(m_pMainFrame->m_dpi.ScaleFactorY());
+    const Gdiplus::REAL scale = Gdiplus::REAL(m_pMainFrame->m_dpi.ScaleFactorY()) * supersample;
     const BYTE alpha = BYTE(m_bHovered ? SKIP_BUTTON_ALPHA_HOVERED : SKIP_BUTTON_ALPHA);
     const BYTE shadowAlpha = BYTE(alpha * 3 / 5);
 
     graphics.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
     graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
 
-    const Gdiplus::REAL borderWidth = std::max(1.0f, SKIP_BUTTON_BORDER * scale);
+    const Gdiplus::REAL borderWidth = std::max(supersample, SKIP_BUTTON_BORDER * scale);
     const Gdiplus::REAL shadowWidth = borderWidth + SKIP_BUTTON_SHADOW * scale;
 
     const Gdiplus::REAL inset = shadowWidth / 2;
@@ -285,7 +308,7 @@ void CSkipButton::DrawButton(Gdiplus::Graphics& graphics, const CSize& size) con
     // "Skip" followed by a "skip forward" icon (two triangles and a bar), drawn as vector paths
     const Gdiplus::REAL iconHeight = capBounds.Height;
     const Gdiplus::REAL triangleWidth = iconHeight * 0.6f;
-    const Gdiplus::REAL barWidth = std::max(1.0f, iconHeight * 0.16f);
+    const Gdiplus::REAL barWidth = std::max(supersample, iconHeight * 0.16f);
     const Gdiplus::REAL iconWidth = 2 * triangleWidth + barWidth;
     const Gdiplus::REAL gap = SKIP_BUTTON_ICON_GAP * scale;
 
