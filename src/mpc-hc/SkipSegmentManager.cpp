@@ -24,6 +24,7 @@
 #include "SkipAudioProvider.h"
 #include "MainFrm.h"
 #include "mplayerc.h"
+#include "SysVersion.h"
 #include <mvrInterfaces.h>
 
 CSkipSegmentManager::CSkipSegmentManager(CMainFrame* pMainFrame)
@@ -155,6 +156,16 @@ bool CSkipSegmentManager::CanShowButton() const
 
     if (!m_pMainFrame->IsWindowVisible() || m_pMainFrame->IsIconic() || !m_pMainFrame->IsWindowEnabled()) {
         return false;
+    }
+
+    if (SysVersion::IsWine()) {
+        // Wine creates a separate X11 window for the button. The window manager puts it on top of the
+        // stack every time it is shown, above the windows of the other applications that cover the player.
+        // Only show it while the player (or one of its own windows) is the active window.
+        const HWND hForeground = ::GetForegroundWindow();
+        if (!hForeground || ::GetAncestor(hForeground, GA_ROOTOWNER) != m_pMainFrame->GetSafeHwnd()) {
+            return false;
+        }
     }
 
     if (m_pMainFrame->IsD3DFullScreenMode()) {

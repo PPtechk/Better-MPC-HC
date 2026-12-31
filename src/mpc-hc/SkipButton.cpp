@@ -25,7 +25,7 @@
 #include "SysVersion.h"
 #include <algorithm>
 
-#define SKIP_BUTTON_WIDTH         88
+#define SKIP_BUTTON_WIDTH         100
 #define SKIP_BUTTON_HEIGHT        34
 #define SKIP_BUTTON_MARGIN        24
 #define SKIP_BUTTON_GAP           8
@@ -33,6 +33,7 @@
 #define SKIP_BUTTON_BORDER        2.0f
 #define SKIP_BUTTON_SHADOW        2.5f
 #define SKIP_BUTTON_FONT_SIZE     15.0f
+#define SKIP_BUTTON_ICON_GAP      5.0f
 #define SKIP_BUTTON_ALPHA         200
 #define SKIP_BUTTON_ALPHA_HOVERED 255
 
@@ -258,16 +259,57 @@ void CSkipButton::DrawButton(Gdiplus::Graphics& graphics, const CSize& size) con
     graphics.DrawPath(&shadowPen, &framePath);
     graphics.DrawPath(&borderPen, &framePath);
 
+    // Wine has no Segoe UI. Tahoma is a TrueType font that both Windows and Wine have, the generic sans serif
+    // font depends on the fonts of the Linux system.
     Gdiplus::FontFamily segoeUI(L"Segoe UI");
-    const Gdiplus::FontFamily* pFontFamily = segoeUI.IsAvailable() ? &segoeUI : Gdiplus::FontFamily::GenericSansSerif();
+    Gdiplus::FontFamily tahoma(L"Tahoma");
+    const Gdiplus::FontFamily* pFontFamily = segoeUI.IsAvailable() ? &segoeUI
+                                             : tahoma.IsAvailable() ? &tahoma : Gdiplus::FontFamily::GenericSansSerif();
 
     Gdiplus::StringFormat format;
     format.SetAlignment(Gdiplus::StringAlignmentCenter);
     format.SetLineAlignment(Gdiplus::StringAlignmentCenter);
     format.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
 
+    const Gdiplus::REAL fontSize = SKIP_BUTTON_FONT_SIZE * scale;
     Gdiplus::GraphicsPath textPath;
-    textPath.AddString(L"Skip", -1, pFontFamily, Gdiplus::FontStyleBold, SKIP_BUTTON_FONT_SIZE * scale, rect, &format);
+    textPath.AddString(L"Skip", -1, pFontFamily, Gdiplus::FontStyleBold, fontSize, rect, &format);
+    // the capital letter gives the height of the icon
+    Gdiplus::GraphicsPath capPath;
+    capPath.AddString(L"S", -1, pFontFamily, Gdiplus::FontStyleBold, fontSize, rect, &format);
+
+    Gdiplus::RectF textBounds, capBounds;
+    textPath.GetBounds(&textBounds);
+    capPath.GetBounds(&capBounds);
+
+    // "Skip" followed by a "skip forward" icon (two triangles and a bar), drawn as vector paths
+    const Gdiplus::REAL iconHeight = capBounds.Height;
+    const Gdiplus::REAL triangleWidth = iconHeight * 0.6f;
+    const Gdiplus::REAL barWidth = std::max(1.0f, iconHeight * 0.16f);
+    const Gdiplus::REAL iconWidth = 2 * triangleWidth + barWidth;
+    const Gdiplus::REAL gap = SKIP_BUTTON_ICON_GAP * scale;
+
+    const Gdiplus::REAL left = rect.X + (rect.Width - (textBounds.Width + gap + iconWidth)) / 2;
+    Gdiplus::Matrix moveText;
+    moveText.Translate(left - textBounds.X, 0);
+    textPath.Transform(&moveText);
+
+    const Gdiplus::REAL iconLeft = left + textBounds.Width + gap;
+    const Gdiplus::REAL iconTop = capBounds.Y;
+    const Gdiplus::REAL iconBottom = capBounds.GetBottom();
+    const Gdiplus::REAL iconMiddle = iconTop + iconHeight / 2;
+    for (int i = 0; i < 2; i++) {
+        const Gdiplus::REAL x = iconLeft + i * triangleWidth;
+        const Gdiplus::PointF triangle[] = {
+            Gdiplus::PointF(x, iconTop),
+            Gdiplus::PointF(x + triangleWidth, iconMiddle),
+            Gdiplus::PointF(x, iconBottom),
+        };
+        textPath.StartFigure();
+        textPath.AddPolygon(triangle, _countof(triangle));
+    }
+    textPath.StartFigure();
+    textPath.AddRectangle(Gdiplus::RectF(iconLeft + 2 * triangleWidth, iconTop, barWidth, iconHeight));
 
     Gdiplus::Pen textShadowPen(Gdiplus::Color(shadowAlpha, 0, 0, 0), SKIP_BUTTON_SHADOW * scale);
     textShadowPen.SetLineJoin(Gdiplus::LineJoinRound);

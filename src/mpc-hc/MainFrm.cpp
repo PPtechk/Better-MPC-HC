@@ -1592,6 +1592,9 @@ void CMainFrame::OnActivateApp(BOOL bActive, DWORD dwThreadID)
 {
     __super::OnActivateApp(bActive, dwThreadID);
 
+    // with Wine the Skip button is only shown while the player is active
+    m_skipSegments.UpdateButton();
+
     m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::PLACE_FULLSCREEN_UNDER_ACTIVE_WINDOW);
 
     if (m_fFullScreen) {
