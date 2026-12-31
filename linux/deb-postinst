@@ -1,0 +1,15 @@
+#!/bin/sh
+# postinst of the better-mpc-hc package: refreshes the menu and the icon caches. Nothing else: the
+# settings of the users (~/.local/share/better-mpc-hc) are created by the launcher on the first start.
+set -e
+
+if [ "$1" = "configure" ]; then
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database -q /usr/share/applications || true
+    fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+    fi
+fi
+
+exit 0

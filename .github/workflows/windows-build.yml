@@ -143,3 +143,17 @@ jobs:
         with:
           name: appimage
           path: dist/*.AppImage
+
+      - name: Build the .deb package
+        run: |
+          sudo apt-get install -y --no-install-recommends python3-pil
+          bash linux/build-deb.sh linux/build/AppDir dist
+          dpkg-deb -I dist/better-mpc-hc_*_amd64.deb
+          dpkg-deb -c dist/better-mpc-hc_*_amd64.deb | awk '$2 != "root/root" { bad = 1 } END { exit bad }'
+
+      - name: Upload the .deb package
+        uses: actions/upload-artifact@v7
+        with:
+          name: deb
+          path: dist/better-mpc-hc_*_amd64.deb
+          if-no-files-found: error

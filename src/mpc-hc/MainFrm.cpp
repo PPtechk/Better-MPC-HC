@@ -951,6 +951,10 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
     VERIFY(m_skipSegments.Create());
 
+    if (SysVersion::IsWine()) {
+        SetTimer(TIMER_WINE_DISPLAY_LINKS, 100, nullptr);
+    }
+
     return 0;
 }
 
@@ -1601,7 +1605,12 @@ void CMainFrame::OnActivateApp(BOOL bActive, DWORD dwThreadID)
         if (bActive) {
             // keep the fullscreen window on top while it's active,
             // we don't want notification pop-ups to cover it
-            SetWindowPos(&wndTopMost, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            // Not with Wine: it makes the owned windows (Skip button, dialogs) topmost together with the
+            // main window but never takes that back, so they stay above the windows of the other
+            // applications. The window manager keeps a fullscreen window on top by itself.
+            if (!SysVersion::IsWine()) {
+                SetWindowPos(&wndTopMost, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
         } else {
             // don't keep the fullscreen window on top when it's not active,
             // we want to be able to switch to other windows nicely
@@ -1743,6 +1752,71 @@ LRESULT CMainFrame::OnHotKey(WPARAM wParam, LPARAM lParam)
 
 bool g_bNoDuration = false;
 bool g_bExternalSubtitleTime = false;
+
+// Wine 11 (unchanged in 12.0-rc): win32u finds the display behind "\Device\VideoN" through a registry link that it
+// never retargets. After the monitor layout changes, an old link can point to an unplugged output, and Wine then
+// reports a single 1024x768 monitor. Without the links the next enumeration creates them correctly, so remove them
+// once every running player had time to read the current state.
+// Only for Wine: on Windows these are real keys, the caller checks SysVersion::IsWine().
+static void DropWineDisplaySourceLinks()
+{
+    typedef LONG(WINAPI * NtDeleteKeyFn)(HANDLE);
+    static const NtDeleteKeyFn pNtDeleteKey = (NtDeleteKeyFn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtDeleteKey");
+    if (!pNtDeleteKey) {
+        return;
+    }
+
+    // Read first: this refreshes the display cache of this process while the links still exist. A process that
+    // finds no links enumerates the displays itself, and outside the desktop process Wine does that from stale data.
+    GetSystemMetrics(SM_CXVIRTUALSCREEN);
+
+    // win32u holds this mutex while it writes or reads the display keys. No user32 or gdi32 calls while we hold it.
+    const HANDLE hMutex = CreateMutexW(nullptr, FALSE, L"display_device_init");
+    if (!hMutex) {
+        return;
+    }
+    if (WaitForSingleObject(hMutex, 0) != WAIT_TIMEOUT) {
+        // every enumeration writes this key
+        HKEY hKey;
+        FILETIME written, now;
+        ULONGLONG age = 0; // in 100 ns units
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"HARDWARE\\DEVICEMAP\\VIDEO", 0, KEY_READ, &hKey) == ERROR_SUCCESS) {
+            if (RegQueryInfoKeyW(hKey, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                                 nullptr, nullptr, &written) == ERROR_SUCCESS) {
+                GetSystemTimeAsFileTime(&now);
+                age = ((ULONGLONG(now.dwHighDateTime) << 32) | now.dwLowDateTime)
+                      - ((ULONGLONG(written.dwHighDateTime) << 32) | written.dwLowDateTime);
+            }
+            RegCloseKey(hKey);
+        }
+        if (age >= 2500000 && RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+                L"System\\CurrentControlSet\\Hardware Profiles\\Current\\System\\CurrentControlSet\\Control\\Video",
+                0, KEY_READ, &hKey) == ERROR_SUCCESS) {
+            HKEY hGpu, hLink;
+            WCHAR gpu[64], name[64];
+            for (DWORD i = 0; RegEnumKeyW(hKey, i, gpu, _countof(gpu)) == ERROR_SUCCESS; i++) {
+                if (RegOpenKeyExW(hKey, gpu, 0, KEY_READ, &hGpu) != ERROR_SUCCESS) {
+                    continue;
+                }
+                for (DWORD j = 0; RegEnumKeyW(hGpu, j, name, _countof(name)) == ERROR_SUCCESS;) {
+                    // the links are named 0000, 0001, ...; "Sources" holds the real keys and must stay
+                    if (wcslen(name) == 4 && RegOpenKeyExW(hGpu, name, REG_OPTION_OPEN_LINK, DELETE, &hLink) == ERROR_SUCCESS) {
+                        const LONG status = pNtDeleteKey(hLink); // RegDeleteKey would follow the link
+                        RegCloseKey(hLink);
+                        if (status == 0) {
+                            continue; // the next key moved to index j
+                        }
+                    }
+                    j++;
+                }
+                RegCloseKey(hGpu);
+            }
+            RegCloseKey(hKey);
+        }
+        ReleaseMutex(hMutex);
+    }
+    CloseHandle(hMutex);
+}
 
 void CMainFrame::OnTimer(UINT_PTR nIDEvent)
 {
@@ -2196,6 +2270,9 @@ void CMainFrame::OnTimer(UINT_PTR nIDEvent)
             }
         }
         break;
+        case TIMER_WINE_DISPLAY_LINKS:
+            DropWineDisplaySourceLinks();
+            break;
         case TIMER_32HZ:
             m_timer32Hz.NotifySubscribers();
             break;
@@ -9542,7 +9619,10 @@ void CMainFrame::ToggleFullscreen(bool fToNearest, bool fSwitchScreenResWhenHasT
         }
 
         m_bExtOnTop = !s.iOnTop && (GetExStyle() & WS_EX_TOPMOST);
-        pInsertAfter = &wndTopMost;
+        if (!SysVersion::IsWine()) {
+            // see OnActivateApp() for the reason
+            pInsertAfter = &wndTopMost;
+        }
 
         if (fToNearest) {
             monitor.GetMonitorRect(windowRect);

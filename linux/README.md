@@ -62,3 +62,15 @@ linux/build-appimage.sh path/to/Better-MPC-HC.2.2.1.x64.exe
 The script downloads the portable Wine build and `appimagetool` (cached in `linux/cache`), installs the
 Windows build into a temporary Wine environment exactly like on Windows, and packs everything into
 `bin/Better-MPC-HC-2.2.1-x86_64.AppImage`. See `THIRD-PARTY.txt` for the bundled components.
+
+## Building the .deb package (Ubuntu / Debian)
+
+```sh
+linux/build-deb.sh linux/build/AppDir
+sudo apt install ./bin/better-mpc-hc_2.2.4_amd64.deb
+```
+
+The package is made from the AppDir that `build-appimage.sh` leaves in `linux/build` (or from the
+`squashfs-root` of `<AppImage> --appimage-extract`). It installs the player and its Wine in
+`/opt/better-mpc-hc`, the `better-mpc-hc` command, the menu entry and the icons; it doesn't change the default
+applications. The settings of each user are in `~/.local/share/better-mpc-hc`, `better-mpc-hc --reset` deletes them.

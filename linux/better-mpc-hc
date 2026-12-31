@@ -1,0 +1,107 @@
+#!/bin/sh
+# Better MPC-HC launcher of the .deb package: runs the Windows build of Better MPC-HC with the Wine
+# installed next to it in /opt/better-mpc-hc. The menu entry and the icon belong to the package,
+# this script doesn't write anything outside the data folder of the user.
+#
+# Options:
+#   --reset               deletes the settings and the Wine environment of Better MPC-HC
+set -u
+
+APP_NAME="Better MPC-HC"
+APP_ID="better-mpc-hc"
+ROOT=${BETTER_MPC_HC_ROOT:-/opt/better-mpc-hc}
+APP_EXE="$ROOT/Better-MPC-HC64.exe"
+WINE_DIR="$ROOT/wine"
+WINE="$WINE_DIR/bin/wine"
+
+if [ -z "${XDG_DATA_HOME:-}" ] && [ -z "${HOME:-}" ]; then
+    echo "$APP_NAME: HOME is not set." >&2
+    exit 1
+fi
+DATA_HOME=${XDG_DATA_HOME:-"$HOME/.local/share"}
+DATA_DIR="$DATA_HOME/$APP_ID"
+
+export WINEPREFIX="$DATA_DIR/prefix"
+export WINEDEBUG=${WINEDEBUG:--all}
+export WINEDLLOVERRIDES="mscoree,mshtml=;winemenubuilder.exe=d"
+export PATH="$WINE_DIR/bin:$PATH"
+
+# Wine converts the file names with the character set of the locale. In the C/POSIX locale (LANG
+# not set, or a locale that isn't installed) a name with accented or other non-ASCII characters
+# would not be found, so the character set becomes UTF-8 and the rest of the locale is kept.
+if [ "$(locale charmap 2>/dev/null)" = "ANSI_X3.4-1968" ]; then
+    if [ -n "${LC_ALL:-}" ]; then
+        export LC_ALL=C.UTF-8
+    else
+        export LC_CTYPE=C.UTF-8
+    fi
+fi
+
+# Wine maps the root of the Linux file system to drive Z:
+to_windows_path() {
+    printf 'Z:%s' "$1" | tr '/' '\\'
+}
+
+# Creates the Wine environment of the user. File descriptor 9 is the lock, Wine must not inherit it.
+prepare_prefix() {
+    [ -f "$WINEPREFIX/system.reg" ] && return 0
+    if command -v notify-send >/dev/null 2>&1; then
+        # transient: the message doesn't stay in the notification list after the player has started
+        notify-send -h int:transient:1 -i "$APP_ID" "$APP_NAME" "First start, preparing the player..." 2>/dev/null 9>&-
+    fi
+    "$WINE" wineboot -i >/dev/null 2>&1 9>&-
+    "$WINE" regedit /S "$(to_windows_path "$ROOT/defaults.reg")" >/dev/null 2>&1 9>&-
+    "$WINE_DIR/bin/wineserver" -w 9>&-
+}
+
+if [ ! -x "$WINE" ] || [ ! -f "$APP_EXE" ]; then
+    echo "$APP_NAME: the installation in $ROOT is incomplete, reinstall the $APP_ID package." >&2
+    exit 1
+fi
+
+if [ "${1:-}" = "--reset" ]; then
+    "$WINE_DIR/bin/wineserver" -k 2>/dev/null
+    rm -rf "$DATA_DIR"
+    echo "$APP_NAME: the settings were deleted."
+    exit 0
+fi
+
+# Wine needs an X11 display (XWayland in a Wayland session). Without it the first start would
+# leave a half-made Wine environment behind.
+if [ -z "${DISPLAY:-}" ]; then
+    echo "$APP_NAME: no graphical session (DISPLAY is not set)." >&2
+    exit 1
+fi
+
+if ! mkdir -p "$DATA_DIR"; then
+    echo "$APP_NAME: cannot create $DATA_DIR." >&2
+    exit 1
+fi
+# Opening several files at once starts the player several times, only one of them prepares and the
+# others wait for it. The lock is taken on every start: the Wine server writes system.reg after 30
+# seconds even when the preparation is still running, so the file alone doesn't tell that it is ready.
+if command -v flock >/dev/null 2>&1; then
+    (
+        flock -w 300 9
+        prepare_prefix
+    ) 9>"$DATA_DIR/.first-start.lock"
+else
+    prepare_prefix
+fi
+
+# Files given on the command line or by the file manager are passed with their Windows path
+for arg do
+    shift
+    if [ -e "$arg" ]; then
+        arg=$(to_windows_path "$(readlink -f "$arg")")
+    else
+        # a missing file (deleted, drive not mounted): with its Windows path the player reports it,
+        # as /home/... it would be taken for an unknown option. The options have no second slash.
+        case $arg in
+            /*/*) arg=$(to_windows_path "$arg") ;;
+        esac
+    fi
+    set -- "$@" "$arg"
+done
+
+exec "$WINE" "$APP_EXE" "$@"

@@ -24,6 +24,10 @@ Better MPC-HC 2.2.4 - 31 December 2026
 ! Linux (Wine): the Skip button stayed above the windows of other applications; it is now only shown
   while the player is the active window
 ! Linux (Wine): the window was not resized to the video when a file was opened
+! Linux (Wine): after a fullscreen playback the Skip button and the dialogs of the player stayed above the
+  windows of other applications
+! Linux (Wine): after a monitor was unplugged the player behaved as if the screen was 1024x768
++ Linux: .deb package for Ubuntu / Debian (linux/build-deb.sh), the player is installed as a normal application
 
 
 Better MPC-HC 2.2.3 - 16 November 2026

@@ -1,0 +1,64 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Better MPC-HC
+Source: https://github.com/PPtechk/Better-MPC-HC
+Comment:
+ This package contains the Windows build of Better MPC-HC and the Wine build that runs it.
+ Nothing in it is compiled when the package is made: the files are the same as in the
+ Better-MPC-HC-<version>-x86_64.AppImage of the release.
+
+Files: *
+Copyright: 2002-2006 Gabest
+           2007-2017 the MPC-HC Team (see /opt/better-mpc-hc/Authors.txt)
+           the Better MPC-HC contributors
+License: GPL-3+
+Comment:
+ The full text of the license is /opt/better-mpc-hc/COPYING.txt. The third-party libraries built
+ into the player and their licenses are listed in /opt/better-mpc-hc/Readme.txt.
+
+Files: opt/better-mpc-hc/LAVFilters64/*
+Copyright: 2010-2025 Hendrik Leppkes
+           the FFmpeg developers and the authors of the libraries used by LAV Filters
+License: GPL-2+
+Comment: LAV Filters 0.83, https://github.com/Nevcairiel/LAVFilters
+
+Files: opt/better-mpc-hc/wine/*
+Copyright: 1993-2026 the Wine project authors
+License: LGPL-2.1+
+Comment:
+ Wine 11.0, portable build by Kron4ek: https://github.com/Kron4ek/Wine-Builds
+ Wine: https://www.winehq.org, source code: https://dl.winehq.org/wine/source/11.0/
+
+Files: opt/better-mpc-hc/D3DCompiler_43.dll
+       opt/better-mpc-hc/d3dx9_43.dll
+Copyright: Microsoft Corporation
+License: DirectX-redistributable
+ Files of the Microsoft DirectX End-User Runtime (June 2010). They are distributed unmodified
+ with the player, as the DirectX SDK license allows for the files of its Redist folder.
+
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify it under the terms of the
+ GNU General Public License as published by the Free Software Foundation, either version 3 of the
+ License, or (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+ even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ General Public License for more details.
+ .
+ On Debian systems the full text of the GNU General Public License version 3 is in
+ /usr/share/common-licenses/GPL-3.
+
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify it under the terms of the
+ GNU General Public License as published by the Free Software Foundation; either version 2 of the
+ License, or (at your option) any later version.
+ .
+ On Debian systems the full text of the GNU General Public License version 2 is in
+ /usr/share/common-licenses/GPL-2.
+
+License: LGPL-2.1+
+ This library is free software; you can redistribute it and/or modify it under the terms of the
+ GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1
+ of the License, or (at your option) any later version.
+ .
+ On Debian systems the full text of the GNU Lesser General Public License version 2.1 is in
+ /usr/share/common-licenses/LGPL-2.1.
