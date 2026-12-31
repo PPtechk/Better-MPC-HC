@@ -79,8 +79,12 @@ jobs:
 
       - name: Install the MSYS2 packages
         run: |
-          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --needed --noconfirm make pkgconf diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils yasm"
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --needed --noconfirm make pkgconf diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils"
           if ($LASTEXITCODE) { throw 'pacman failed' }
+          # yasm was dropped from the package database of MSYS2, the package (and its signature, checked by
+          # pacman) is still in the repository
+          C:\msys64\usr\bin\bash.exe -lc "pacman -U --needed --noconfirm https://repo.msys2.org/msys/x86_64/yasm-1.3.0-4-x86_64.pkg.tar.zst"
+          if ($LASTEXITCODE) { throw 'pacman failed (yasm)' }
           foreach ($tool in 'ar', 'nm', 'ranlib', 'strip', 'windres', 'dlltool', 'objcopy', 'objdump', 'ld', 'as') {
             Copy-Item "C:\msys64\mingw64\bin\$tool.exe" "C:\msys64\mingw64\bin\x86_64-w64-mingw32-$tool.exe"
           }
